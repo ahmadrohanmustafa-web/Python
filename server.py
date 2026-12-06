@@ -12,7 +12,10 @@ def load_env():
             line = line.strip()
             if line and not line.startswith('#') and '=' in line:
                 k, v = line.split('=', 1)
-                os.environ.setdefault(k.strip(), v.strip().strip('"\\''))
+                value = v.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                    value = value[1:-1]
+                os.environ.setdefault(k.strip(), value)
 
 def cfg():
     provider = os.environ.get('VISION_AI_PROVIDER', 'openai').lower().strip()
@@ -140,6 +143,17 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path != '/api/chat':
             return self.j(404, {'error': 'Not found'})
+        # This server is intentionally local-only. Reject unexpected Host/Origin values
+        # to reduce the risk of a hostile website reaching a local developer server.
+        host = (self.headers.get('Host') or '').split(':', 1)[0].strip('[]').lower()
+        if host not in ('localhost', '127.0.0.1', '::1'):
+            return self.j(403, {'error': 'Local requests only.'})
+        origin = self.headers.get('Origin')
+        if origin:
+            from urllib.parse import urlparse
+            origin_host = (urlparse(origin).hostname or '').lower()
+            if origin_host not in ('localhost', '127.0.0.1', '::1'):
+                return self.j(403, {'error': 'Cross-origin requests are not allowed.'})
         try:
             n = int(self.headers.get('Content-Length', 0))
             if n <= 0:
