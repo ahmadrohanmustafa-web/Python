@@ -66,4 +66,4 @@ Keep `.env` private. Never paste an API key into chat, source code, or a public 
 - The browser automatically falls back to the offline helper if the online request fails.
 
 ### Tests
-Run `node tests/test_ai_offline.js` and `python tests/test_backend.py`. Backend tests use a local mock provider; they do not contact a real AI service. Browser UI and real-provider compatibility should also be tested manually with the model you configure.
+Run `python -m py_compile server.py`, `python tests/test_backend.py`, `python tests/test_visionlib.py`, `python tests/test_python_support.py`, and `node tests/test_ai_offline.js`. Backend tests use a local mock provider; they do not contact a real AI service. Browser UI and real-provider compatibility should also be tested manually with the model you configure.
