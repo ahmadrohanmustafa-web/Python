@@ -1,0 +1,23 @@
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Test and tooling output
+.pytest_cache/
+.coverage
+htmlcov/
+FEATURE_REPORT.md
+
+# Local logs and editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
