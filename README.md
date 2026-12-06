@@ -36,10 +36,32 @@ Open **Studio**. Drag blocks (Blockly 10.4.3 from cdn.jsdelivr.net; Pyodide 0.26
 - **Function library**: search box listing 70 Python built-ins (parameters, return, description, example); "Add block" inserts a real `Call function` block.
 - Tests: `python tests/test_python_support.py` (writes `FEATURE_REPORT.md`) and `python tests/test_visionlib.py`. Read the report for what is and is not covered; the browser UI is untested.
 
-## VISION AI (assistant)
-Open Studio, then **✨ Vision AI**. Two modes, always labelled in the panel and on every reply:
-- **Offline assistant (rule-based, not real AI)**: works with `python -m http.server` or no server. Builds blocks from simple English patterns (displays, objects, variables, functions, loops, print, chatbot teaching), explains built-ins and lessons from bundled data, explains code line by line, explains common errors and can fix a few (undefined name, missing display).
-- **Real AI**: run `python server.py` instead (Windows: double-click `run.bat`). Copy `.env.example` to `.env`, set `VISION_AI_PROVIDER` (`anthropic` or `openai` = any OpenAI-compatible API, including local servers), `VISION_AI_KEY`, optionally `VISION_AI_MODEL` and `VISION_AI_BASE_URL`, and restart. The key stays on the server (the browser only calls `/api/chat`; `.env` and `server.py` are not served). To configure the connection you edit `.env`; there is no settings screen because keys must not be typed into a web page.
-- **Safety**: the model can only request actions through one tool (`edit_workspace`): create_block, update_block, connect_blocks, delete_block, create_variable, create_function, run_program (plus generate_python / inspect_* which only read). Every action is checked against an allow-list of block types and their real field/input names, applied to a hidden copy of the workspace, shown to you with the resulting Python, and applied only when you press **Apply changes**. **Undo AI change** and **Restore original** bring back earlier blocks. No AI-written JavaScript is ever run.
-- Project awareness: each message sends the current blocks (with ids), Python, variables and the last run error to the model.
-- Tests: `node tests/test_ai_offline.js`, `python tests/test_backend.py` (mock provider only).
+## VISION AI (hybrid assistant)
+
+Open Studio, then **✨ Vision AI**. The assistant has two layers and switches automatically:
+- **Online AI**: connect a hosted model (OpenAI or Anthropic) or a local OpenAI-compatible model server such as Ollama.
+- **Offline fallback**: if online AI is not configured, unavailable, or returns an error, the built-in rule-based helper still explains supported topics, common errors, and simple workspace-building requests. It is clearly labelled as rule-based, not generative AI.
+
+### Setup on Windows
+1. Install Python 3.10 or newer.
+2. Copy `.env.example` to a new file named `.env`.
+3. Open `.env` in Notepad and set the provider/model/key values.
+4. Double-click `run.bat` (or run `python server.py` in CMD).
+5. Open `http://localhost:8000` and launch Studio → Vision AI.
+
+### Provider examples
+- OpenAI: `VISION_AI_PROVIDER=openai`, `VISION_AI_MODEL=gpt-4o-mini`, `VISION_AI_KEY=your_api_key`.
+- Anthropic: `VISION_AI_PROVIDER=anthropic`, `VISION_AI_MODEL=claude-sonnet-4-5`, `VISION_AI_KEY=your_api_key`.
+- Ollama: install and start Ollama locally, pull a tool-capable model, then use `VISION_AI_PROVIDER=ollama`, `VISION_AI_MODEL=qwen2.5-coder:7b`, `VISION_AI_BASE_URL=http://127.0.0.1:11434/v1`. Ollama model tool/function-calling support varies; if it cannot use tools, chat can still answer text questions. For reliable workspace edits, use a model with tool calling.
+
+Keep `.env` private. Never paste an API key into chat, source code, or a public repository. API keys may incur provider charges. Local models avoid hosted API billing but need suitable RAM/CPU/GPU and may be slower.
+
+### Workspace safety and project awareness
+- Every message includes the current Python, Blockly workspace, variable names, top-level block IDs, block catalog and last run error.
+- Workspace changes are proposals: block types, fields, and connections are validated in a hidden workspace and previewed before you approve.
+- Undo AI change and Restore original are available.
+- No model-generated JavaScript is executed.
+- The browser automatically falls back to the offline helper if the online request fails.
+
+### Tests
+Run `node tests/test_ai_offline.js` and `python tests/test_backend.py`. Backend tests use a local mock provider; they do not contact a real AI service. Browser UI and real-provider compatibility should also be tested manually with the model you configure.
