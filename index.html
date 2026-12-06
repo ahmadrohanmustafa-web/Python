@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PYTHON VISION</title><link rel="stylesheet" href="style.css"></head><body>
+<aside id="side"><div class="logo">◈ PYTHON <b>VISION</b></div>
+<nav><a data-v="dashboard">Dashboard</a><a data-v="studio">Studio</a><a data-v="lessons">Lessons</a><a data-v="playground">Playground</a><a data-v="visualizer">Visualizer</a></nav>
+<div id="engine" class="pill">Python: not loaded</div></aside>
+<main>
+<section id="dashboard" class="view"></section>
+<section id="studio" class="view wide"></section>
+<section id="lessons" class="view"></section>
+<section id="lesson" class="view"></section>
+<section id="playground" class="view"><h1>Code playground</h1>
+<div class="bar"><select id="samples"></select><button id="run" class="pri">▶ Run</button><button id="reset">Reset</button><button id="clear">Clear output</button></div>
+<div id="ed-play"></div><h3>Console</h3><pre id="out" class="console"></pre></section>
+<section id="visualizer" class="view"><h1>Visual execution engine</h1>
+<div class="bar"><select id="vsamples"></select><button id="vgo" class="pri">👁 Visualize</button><button id="vedit">Edit code</button></div>
+<div id="ed-vis"></div><div id="viz-main"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blockly_compressed.js"></script><script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/blocks_compressed.js"></script><script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/python_compressed.js"></script><script src="https://cdn.jsdelivr.net/npm/blockly@10.4.3/msg/en.js"></script><script src="builtins.js"></script><script src="lessons.js"></script><script src="python-engine.js"></script><script src="visualizer.js"></script><script src="studio.js"></script><script src="ai.js"></script><script src="script.js"></script>
+</body></html>
