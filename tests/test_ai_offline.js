@@ -7,6 +7,15 @@ assert(plan, 'plan'); const b = plan.actions.filter(a => a.op === 'create_block'
 assert.deepStrictEqual(b.map(a => a.type), ['game_add_display', 'game_add_display']);
 assert.deepStrictEqual(b[0].fields, { NAME: 'Score', POS: 'top-right', VALUE: 0 }); assert.deepStrictEqual(b[1].fields, { NAME: 'Level', POS: 'top-left', VALUE: 1 });
 assert.deepStrictEqual(P.validate(plan.actions, cat), []);
+const raw = P.planOffline('add this Python code: print("hello")');
+assert(raw && raw.actions[0].type === 'create_block');
+assert.strictEqual(raw.actions[0].fields.SRC, 'print("hello")');
+assert.deepStrictEqual(P.validate(raw.actions, cat), []);
+const move = P.planOffline('move player by x 10 y 5');
+assert(move && move.actions.some(a => a.type === 'game_move'));
+const remove = P.planOffline('remove coin');
+assert(remove && remove.actions.some(a => a.type === 'game_remove'));
+
 let p2 = P.planOffline('create a variable called score with value 100, create a function called greet with parameters name, repeat 3 times, increase the level by 2, add a player');
 assert.deepStrictEqual(p2.actions.filter(a => a.op === 'create_block').map(a => a.type), ['py_assign', 'py_def', 'py_for', 'game_change_display', 'game_add_object']);
 assert.strictEqual(p2.actions[0].fields.VALUE, '100'); assert.strictEqual(p2.actions[5].fields.BY, 2);
