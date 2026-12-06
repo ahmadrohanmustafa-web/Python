@@ -89,7 +89,7 @@ const VisionAI = typeof document === 'undefined' ? null : (() => {
   function say(role, text, tag) { cur.msgs.push({ role, text, tag }); saveC(); bubble(role, text, tag); }
   async function status() {
     try { const r = await fetch('/api/status'); real = r.ok ? await r.json() : null; } catch (e) { real = null; }
-    const on = real && real.configured; $('#ai-mode').className = 'pill ' + (on ? 'ok' : ''); $('#ai-mode').textContent = on ? 'Real AI: ' + real.provider + ' / ' + real.model : 'Offline assistant (rule-based, not real AI)';
+    const on = real && real.configured; $('#ai-mode').className = 'pill ' + (on ? 'ok' : ''); $('#ai-mode').textContent = on ? 'Online AI · ' + real.provider + ' / ' + real.model + ' · offline fallback ready' : 'Hybrid mode · offline assistant ready';
     return on;
   }
   function getCatalog() {
@@ -154,7 +154,18 @@ const VisionAI = typeof document === 'undefined' ? null : (() => {
         const d = await r.json(); if (!r.ok || d.error) throw new Error(d.error || 'AI request failed.'); res = { text: d.text, summary: d.edit && d.edit.summary, actions: d.edit && d.edit.actions, tag: 'Real AI · ' + d.model };
       } else res = { ...offline(text), tag: 'Offline assistant · rule-based' };
       th.remove(); say('a', res.text || res.summary || '(no text)', res.tag); if (res.actions && res.actions.length) propose(res.summary, res.actions);
-    } catch (e) { th.remove(); say('err', 'Error: ' + e.message + (/fetch|NetworkError/i.test(e.message) ? ' (Is server.py running? The offline assistant works without it.)' : ''), 'Error'); }
+    } catch (e) {
+      // Hybrid mode: a failed/misconfigured/unreachable model must not leave the user stranded.
+      th.remove();
+      try {
+        const fallback = offline(text);
+        say('a', (fallback.text || 'I could not reach the online model, so I switched to the offline assistant.') +
+          '\\n\\nOnline AI unavailable: ' + e.message + '\\nI used the offline assistant instead.', 'Offline fallback · rule-based');
+        if (fallback.actions && fallback.actions.length) propose(fallback.summary, fallback.actions);
+      } catch (fallbackError) {
+        say('err', 'Online AI failed: ' + e.message + '\\nOffline fallback also failed: ' + fallbackError.message, 'AI error');
+      }
+    }
     finally { btn.disabled = false; }
   }
   function build() {
