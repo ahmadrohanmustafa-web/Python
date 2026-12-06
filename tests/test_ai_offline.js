@@ -8,7 +8,7 @@ assert.deepStrictEqual(b.map(a => a.type), ['game_add_display', 'game_add_displa
 assert.deepStrictEqual(b[0].fields, { NAME: 'Score', POS: 'top-right', VALUE: 0 }); assert.deepStrictEqual(b[1].fields, { NAME: 'Level', POS: 'top-left', VALUE: 1 });
 assert.deepStrictEqual(P.validate(plan.actions, cat), []);
 const raw = P.planOffline('add this Python code: print("hello")');
-assert(raw && raw.actions[0].type === 'create_block');
+assert(raw && raw.actions[0].type === 'py_raw');
 assert.strictEqual(raw.actions[0].fields.SRC, 'print("hello")');
 assert.deepStrictEqual(P.validate(raw.actions, cat), []);
 const move = P.planOffline('move player by x 10 y 5');
