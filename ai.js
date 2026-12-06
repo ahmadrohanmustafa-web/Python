@@ -24,6 +24,13 @@ const VisionAIPure = (() => {
   const chain = list => { const out = []; list.forEach((b, i) => { out.push({ op: 'create_block', ref: 'n' + i, type: b.type, fields: b.fields }); if (i) out.push({ op: 'connect_blocks', parent: 'n' + (i - 1), child: 'n' + i, input: 'next' }); }); return out; };
   const DEFAULT_XY = { player: [20, 60], enemy: [80, 60], coin: [50, 30], obstacle: [50, 80] };
   function planOffline(text) {
+    // Keep supplied Python intact in a generic block; this preserves the full Python grammar.
+    const snippet = text.match(/(?:add|insert|put|use)\s+(?:this\s+)?(?:python\s+)?code\s*:\s*([\s\S]+)/i);
+    if (snippet && snippet[1].trim()) {
+      const src = snippet[1].trim();
+      return { actions: chain([{ type: 'py_raw', fields: { SRC: src } }]),
+        summary: 'Adds your exact Python code as a generic block. Review it before running.' };
+    }
     const blocks = [], notes = [], corners = ['top-left', 'top-right', 'bottom-left', 'bottom-right'], used = [];
     text.split(/,|;|\.|\band\b|\bthen\b/i).map(s => s.trim()).filter(Boolean).forEach(orig => {
       const cl = orig.toLowerCase(); let m;
@@ -37,6 +44,14 @@ const VisionAIPure = (() => {
       else if ((m = orig.match(/function\s+(?:called|named)?\s*([A-Za-z_]\w*)(?:.*?(?:parameters?|inputs?|arguments?)\s+([\w ]+))?/i))) { blocks.push({ type: 'py_def', fields: { NAME: m[1], ARGS: (m[2] || '').trim().split(/\s+/).filter(Boolean).join(', ') } }); notes.push('creates the function ' + m[1]); }
       else if ((m = cl.match(/(?:repeat|loop)\s+(\d+)\s+times/))) { blocks.push({ type: 'py_for', fields: { TARGET: 'i', ITER: 'range(' + m[1] + ')' } }); notes.push('repeats ' + m[1] + ' times'); }
       else if ((m = orig.match(/(?:print|say|show the message)\s+["']?(.+?)["']?$/i))) { blocks.push({ type: 'py_call', fields: { NAME: 'print', ARGS: JSON.stringify(m[1]) } }); notes.push('prints ' + m[1]); }
+      else if ((m = cl.match(/(?:move|shift)\s+(player|enemy|coin|obstacle|hero)\s+(?:by\s+)?(?:x\s*)?(-?\d+)(?:\s*(?:,|and|)\s*y\s*(-?\d+))?/))) {
+        const name = m[1] === 'hero' ? 'Hero' : cap(m[1]);
+        blocks.push({ type: 'game_move', fields: { NAME: name, DX: Number(m[2]), DY: Number(m[3] || 0) } }); notes.push('moves ' + name);
+      }
+      else if ((m = cl.match(/(?:remove|delete)\s+(?:the\s+)?(player|enemy|coin|obstacle|hero)\b/))) {
+        const name = m[1] === 'hero' ? 'Hero' : cap(m[1]);
+        blocks.push({ type: 'game_remove', fields: { NAME: name } }); notes.push('removes ' + name);
+      }
       else if ((m = orig.match(/teach.*?(?:about|when asked|when)\s+(.+?)\s+(?:answer|say|reply)\s+(.+)/i))) { blocks.push({ type: 'ai_teach', fields: { KEYS: m[1], ANS: m[2] } }); notes.push('teaches the chatbot'); }
     });
     return blocks.length ? { actions: chain(blocks), summary: 'This ' + (blocks.length > 1 ? 'adds ' + blocks.length + ' blocks that run in order. It ' : 'adds a block that ') + notes.join('; ') + '.' } : null;
@@ -89,7 +104,7 @@ const VisionAI = typeof document === 'undefined' ? null : (() => {
   function say(role, text, tag) { cur.msgs.push({ role, text, tag }); saveC(); bubble(role, text, tag); }
   async function status() {
     try { const r = await fetch('/api/status'); real = r.ok ? await r.json() : null; } catch (e) { real = null; }
-    const on = real && real.configured; $('#ai-mode').className = 'pill ' + (on ? 'ok' : ''); $('#ai-mode').textContent = on ? 'Real AI: ' + real.provider + ' / ' + real.model : 'Offline assistant (rule-based, not real AI)';
+    const on = real && real.configured; $('#ai-mode').className = 'pill ' + (on ? 'ok' : ''); $('#ai-mode').textContent = on ? 'Online AI · ' + real.provider + ' / ' + real.model + ' · offline fallback ready' : 'Hybrid mode · offline assistant ready';
     return on;
   }
   function getCatalog() {
@@ -140,7 +155,7 @@ const VisionAI = typeof document === 'undefined' ? null : (() => {
     const ctx = context(), t = text.trim();
     if (/\b(fix|error|wrong|broken|not working|doesn'?t work|bug)\b/i.test(t)) return explainError(ctx);
     if (!/^(explain|what|how|why|tell|teach me)\b/i.test(t)) { const p = P.planOffline(t); if (p) return { text: 'Here is what I plan to do. ' + p.summary + ' Check the preview below.', ...p }; }
-    if (/(my code|this code|line by line|my project|my program)/i.test(t)) return { text: P.explainCode(ctx.python) };
+    if (/(my code|this code|line by line|explain code|explain my program|my project|my program)/i.test(t)) return { text: P.explainCode(ctx.python) };
     const l = P.lookup(t); if (l) return { text: l };
     return { text: 'The offline assistant understands simple requests like:\n• create a game with a score at the top right and a level display at the top left\n• create a variable called score with value 100\n• create a function called greet\n• add a player and an enemy\n• repeat 5 times\n• explain loops / explain len / explain my code line by line\n• fix my error\nFor anything more open-ended, connect a real AI model (see README).' };
   }
@@ -151,10 +166,21 @@ const VisionAI = typeof document === 'undefined' ? null : (() => {
       const on = await status(); let res;
       if (on) {
         const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: cur.msgs.filter(m => m.role !== 'err').map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text })), context: context() }) });
-        const d = await r.json(); if (!r.ok || d.error) throw new Error(d.error || 'AI request failed.'); res = { text: d.text, summary: d.edit && d.edit.summary, actions: d.edit && d.edit.actions, tag: 'Real AI · ' + d.model };
+        const d = await r.json(); if (!r.ok || d.error) throw new Error(d.error || 'AI request failed.'); res = { text: d.text, summary: d.edit && d.edit.summary, actions: d.edit && d.edit.actions, tag: 'Online AI · ' + d.model };
       } else res = { ...offline(text), tag: 'Offline assistant · rule-based' };
       th.remove(); say('a', res.text || res.summary || '(no text)', res.tag); if (res.actions && res.actions.length) propose(res.summary, res.actions);
-    } catch (e) { th.remove(); say('err', 'Error: ' + e.message + (/fetch|NetworkError/i.test(e.message) ? ' (Is server.py running? The offline assistant works without it.)' : ''), 'Error'); }
+    } catch (e) {
+      // Hybrid mode: a failed/misconfigured/unreachable model must not leave the user stranded.
+      th.remove();
+      try {
+        const fallback = offline(text);
+        say('a', (fallback.text || 'I could not reach the online model, so I switched to the offline assistant.') +
+          '\n\nOnline AI unavailable: ' + e.message + '\nI used the offline assistant instead.', 'Offline fallback · rule-based');
+        if (fallback.actions && fallback.actions.length) propose(fallback.summary, fallback.actions);
+      } catch (fallbackError) {
+        say('err', 'Online AI failed: ' + e.message + '\\nOffline fallback also failed: ' + fallbackError.message, 'AI error');
+      }
+    }
     finally { btn.disabled = false; }
   }
   function build() {
