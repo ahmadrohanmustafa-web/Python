@@ -1,7 +1,7 @@
 // Node test of the pure VISION AI logic (offline planner, validator, explainers). Run: node tests/test_ai_offline.js
 const fs = require('fs'), assert = require('assert'), r = f => fs.readFileSync(__dirname + '/../' + f, 'utf8');
 const P = new Function(r('lessons.js') + r('builtins.js') + r('ai.js') + ';return VisionAIPure;')();
-const cat = {}; P.ALLOWED.forEach(t => cat[t] = { fields: ['NAME', 'POS', 'VALUE', 'BY', 'KIND', 'X', 'Y', 'TARGET', 'ARGS', 'ITER', 'KEYS', 'ANS'] });
+const cat = {}; P.ALLOWED.forEach(t => cat[t] = { fields: ['NAME', 'POS', 'VALUE', 'BY', 'KIND', 'X', 'Y', 'TARGET', 'ARGS', 'ITER', 'KEYS', 'ANS', 'SRC'] });
 const plan = P.planOffline('Create a game with a score at the top right and a level display at the top left');
 assert(plan, 'plan'); const b = plan.actions.filter(a => a.op === 'create_block');
 assert.deepStrictEqual(b.map(a => a.type), ['game_add_display', 'game_add_display']);
