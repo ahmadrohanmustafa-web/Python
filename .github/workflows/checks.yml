@@ -24,5 +24,9 @@ jobs:
         run: python -m py_compile server.py
       - name: Test backend with mock providers
         run: python tests/test_backend.py
+      - name: Test Python engine and game library
+        run: python tests/test_visionlib.py
+      - name: Test Python AST conversion and round trips
+        run: python tests/test_python_support.py
       - name: Test offline AI and workspace validation
         run: node tests/test_ai_offline.js
