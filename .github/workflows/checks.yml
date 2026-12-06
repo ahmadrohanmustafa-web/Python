@@ -1,0 +1,28 @@
+name: PYTHON VISION checks
+
+on:
+  push:
+    branches: [main, "upgrade/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Compile backend
+        run: python -m py_compile server.py
+      - name: Test backend with mock providers
+        run: python tests/test_backend.py
+      - name: Test offline AI and workspace validation
+        run: node tests/test_ai_offline.js
