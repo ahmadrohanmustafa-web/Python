@@ -175,7 +175,7 @@ const VisionAI = typeof document === 'undefined' ? null : (() => {
       try {
         const fallback = offline(text);
         say('a', (fallback.text || 'I could not reach the online model, so I switched to the offline assistant.') +
-          '\\n\\nOnline AI unavailable: ' + e.message + '\\nI used the offline assistant instead.', 'Offline fallback · rule-based');
+          '\n\nOnline AI unavailable: ' + e.message + '\nI used the offline assistant instead.', 'Offline fallback · rule-based');
         if (fallback.actions && fallback.actions.length) propose(fallback.summary, fallback.actions);
       } catch (fallbackError) {
         say('err', 'Online AI failed: ' + e.message + '\\nOffline fallback also failed: ' + fallbackError.message, 'AI error');
